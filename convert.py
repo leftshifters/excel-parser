@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # ===================================================
 # THIS SOFTWARE IS BUILD TO WORK BEST WITH THE
@@ -10,7 +10,7 @@ __version__ = "0.1.2"
 __license__ = "GPL-2+"
 
 import csv, datetime, zipfile, sys
-import codecs, cStringIO, os, json
+import os, json
 import xml.parsers.expat
 from xml.dom import minidom
 
@@ -105,6 +105,13 @@ STANDARD_FORMATS = {
   49 : '@',
 }
 
+def number_to_str(value):
+  # 12 significant digits, as versions that ran on Python 2 returned numbers
+  text = '%.12g' % value
+  if all(c in '-0123456789' for c in text):
+    text += '.0'
+  return text
+
 def convert2csv(inFile, outFile, sheetFlag, sheetId=0, sheetName=None):
   fileName, fileExtension = os.path.splitext(inFile)
   if fileExtension == '.xls':
@@ -116,7 +123,7 @@ def convert2csv(inFile, outFile, sheetFlag, sheetId=0, sheetName=None):
     ziphandle = zipfile.ZipFile(inFile)
     convertXlsx(ziphandle, sheetFlag, sheetId, sheetName, writer)
   else:
-    print Exception("Invalid file format")
+    print(Exception("Invalid file format"))
     sys.exit(1)
 
 def convertXlsx(ziphandle, sheetFlag, sheetId, sheetName, writer):
@@ -130,7 +137,7 @@ def convertXlsx(ziphandle, sheetFlag, sheetId, sheetName, writer):
     workbook = parse(ziphandle, Workbook, "xl/workbook.xml")
 
     if sheetFlag:
-      print json.JSONEncoder().encode(workbook.sheets)
+      print(json.JSONEncoder().encode(workbook.sheets))
     elif sheetId > 0 or sheetName != None:
       if sheetId > 0:
         field = 'id'
@@ -139,7 +146,7 @@ def convertXlsx(ziphandle, sheetFlag, sheetId, sheetName, writer):
         field = 'name'
         value = sheetName
       else:
-        print Exception("Wrong selection")
+        print(Exception("Wrong selection"))
         sys.exit(1)
 
       wSheet = None
@@ -148,7 +155,7 @@ def convertXlsx(ziphandle, sheetFlag, sheetId, sheetName, writer):
           wSheet = Sheet(workbook, shared_strings, styles, ziphandle.read("xl/worksheets/sheet%i.xml" %sheet['id']))
           break
       if not wSheet:
-        print Exception("Sheet %s not found" %value)
+        print(Exception("Sheet %s not found" %value))
         sys.exit(1)
       wSheet.to_csv(writer)
     else:
@@ -166,22 +173,22 @@ def convertXls(workbook, sheetFlag, sheetId, sheetName, writer):
   if sheetFlag:
     for index, sheet in enumerate(sheetnames):
       worksheets.append({"name": sheet, "id": index+1})
-    print json.JSONEncoder().encode(worksheets)
+    print(json.JSONEncoder().encode(worksheets))
   elif sheetId > 0 or sheetName != None:
     if sheetId > 0:
       sheetId = sheetId-1
       try:
         wSheet = workbook.sheet_by_index(sheetId)
       except Exception as ex:
-        print Exception("Sheet %s not found" %sheetId)
+        print(Exception("Sheet %s not found" %sheetId))
     elif sheetName != None:
       try:
         wSheet = workbook.sheet_by_name(sheetName)
       except Exception as ex:
-        print Exception("Sheet '%s' not found" %sheetName)
+        print(Exception("Sheet '%s' not found" %sheetName))
 
     if not wSheet:
-      print Exception("Sheet %s not found" %sheetName)
+      print(Exception("Sheet %s not found" %sheetName))
       sys.exit(1)
 
     wSheet = XSheet(wSheet, writer)
@@ -219,10 +226,10 @@ class Workbook:
       attrs = sheetNode._attrs
       name = attrs["name"].value
       if self.appName == 'xl':
-        if attrs.has_key('r:id'): id = int(attrs["r:id"].value[3:])
+        if 'r:id' in attrs: id = int(attrs["r:id"].value[3:])
         else: id = int(attrs['sheetId'].value)
       else:
-        if attrs.has_key('sheetId'): id = int(attrs["sheetId"].value)
+        if 'sheetId' in attrs: id = int(attrs["sheetId"].value)
         else: id = int(attrs['r:id'].value[3:])
       self.sheets.append({'name': name, 'id': id})
 
@@ -337,18 +344,18 @@ class Sheet:
         # get cell format
         format = None
         xfs_numfmt = self.styles.cellXfs[s]
-        if self.styles.numFmts.has_key(xfs_numfmt):
+        if xfs_numfmt in self.styles.numFmts:
           format = self.styles.numFmts[xfs_numfmt]
-        elif STANDARD_FORMATS.has_key(xfs_numfmt):
+        elif xfs_numfmt in STANDARD_FORMATS:
           format = STANDARD_FORMATS[xfs_numfmt]
         # get format type
-        if format and FORMATS.has_key(format):
+        if format and format in FORMATS:
           format_type = FORMATS[format]
 
           if format_type == 'date': # date/time
             try:
               if self.workbook.date1904:
-                date = datetime.datetime(1904, 01, 01) + datetime.timedelta(float(data))
+                date = datetime.datetime(1904, 1, 1) + datetime.timedelta(float(data))
               else:
                 date = datetime.datetime(1899, 12, 30) + datetime.timedelta(float(data))
               if self.dateformat:
@@ -365,7 +372,7 @@ class Sheet:
               # invalid date format
               self.data = data
           elif format_type == 'time': # time
-            self.data = str(float(data) * 24*60*60)
+            self.data = number_to_str(float(data) * 24*60*60)
 
   def handleStartElement(self, name, attrs):
     if self.in_row and name == 'c':
@@ -384,12 +391,12 @@ class Sheet:
       self.in_cell_value = True
     #elif self.in_cell and name == 'f':
     #  self.in_cell_formula = True
-    elif self.in_sheet and name == 'row' and attrs.has_key('r'):
+    elif self.in_sheet and name == 'row' and 'r' in attrs:
       self.rowNum = attrs['r']
       self.in_row = True
       self.columns = {}
       self.spans = None
-      if attrs.has_key('spans'):
+      if 'spans' in attrs:
         self.spans = [int(i) for i in attrs['spans'].split(":")]
     elif name == 'sheetData':
       self.in_sheet = True
@@ -408,7 +415,7 @@ class Sheet:
       if len(self.columns.keys()) > 0:
         d = [""] * (max(self.columns.keys()) + 1)
         for k in self.columns.keys():
-          d[k] = self.columns[k].encode("utf-8")
+          d[k] = self.columns[k]
         if self.spans:
           l = self.spans[0] + self.spans[1] - 1
           if len(d) < l:
@@ -425,7 +432,6 @@ class XSheet:
     self.wSheet = None
     self.writer = None
     self.rows = []
-    self.queue = cStringIO.StringIO()
 
     self.wSheet = wSheet
     self.writer = writer
@@ -454,7 +460,7 @@ class XSheet:
               except (ValueError, OverflowError):
                 liste.append(cell_value)
             elif cell_type == xlrd.XL_CELL_NUMBER:
-              liste.append(str(cell_value))
+              liste.append(number_to_str(cell_value))
             elif cell_type == xlrd.XL_CELL_DATE:
               try:
                 cell_value = datetime.datetime(1899, 12, 30) + datetime.timedelta(float(cell_value))
@@ -469,7 +475,6 @@ class XSheet:
                 cell_value = cell_value
               liste.append(str(cell_value));
             elif cell_type == xlrd.XL_CELL_TEXT:
-              cell_value = cell_value.encode("UTF-8", "strict")
               liste.append(cell_value)
             else:
               liste.append(cell_value)
@@ -497,9 +502,9 @@ if __name__ == "__main__":
     else:
       if args.inFile:
         if args.outFile:
-          outfile = open(args.outFile, 'w+b');
+          outfile = open(args.outFile, 'w', newline='', encoding='utf-8');
         else:
-          outfile = open('convert.csv', 'w+b');
+          outfile = open('convert.csv', 'w', newline='', encoding='utf-8');
 
         convert2csv(args.inFile, outfile, args.sheetFlag, args.sheetId, args.sheetName)
         outfile.close()

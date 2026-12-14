@@ -6,11 +6,10 @@ You can install this module using [npm](http://github.com/isaacs/npm):
 
     npm install excel-parser
 
-Requires [python](http://www.python.org/) to be installed. Python modules are also required: `argparse` and `xlrd`
-To install them:
+Requires [Python 3](https://www.python.org/) to be installed and available as `python3`. Python 2 is no longer supported.
+The Python module `xlrd` is also required. To install it:
 ```
-pip install argparse
-pip install xlrd
+python3 -m pip install xlrd
 ```
 
 For system-specific installation view the [Wiki](https://github.com/vxtindia/excel-parser/wiki)
@@ -96,11 +95,9 @@ There are unit tests in `test/` directory. To run test suite first run the follo
 
     npm install
 
-then run the tests:
+then run the tests (needs Node 18 or newer):
 
-    grunt nodeunit
-
-NOTE: Install `npm install -g grunt-cli` for running tests.
+    npm test
 
 ## License
 

@@ -1,16 +1,16 @@
 var _ = require('underscore'),
     async = require('async'),
-    exec = require('child_process').exec,
+    execFile = require('child_process').execFile,
     fs = require('fs'),
     path = require('path'),
-    temp = require('temp'),
+    os = require('os'),
     utils = {},
     _this = this;
 
 var _CRCsv = function(args, cb) {
-  temp.mkdir('temp', function(err, dirPath) {
+  fs.mkdtemp(path.join(os.tmpdir(), 'temp'), function(err, dirPath) {
     if(err) return cb(err);
-    csvFile = path.join(dirPath, 'convert.csv');
+    var csvFile = path.join(dirPath, 'convert.csv');
     args.push('-c', csvFile);
     utils.execute(args, function(err, stdout) {
       if(err) return cb(err);
@@ -94,10 +94,10 @@ var _searchInArray = function(records, options, cb) {
 };
 
 utils.execute = function(args, cb) {
-  var cmd = ["python", __dirname + "/convert.py"];
-  cmd = cmd.concat(args);
-  exec(
-    cmd.join(' '),
+  // no shell: file and sheet names are passed to the script exactly as given
+  execFile(
+    "python3",
+    [__dirname + "/convert.py"].concat(args),
     {cwd: __dirname},
     function(err, stdout, stderr) {
       if(err || stderr) return cb(err.toString() + stderr.toString());

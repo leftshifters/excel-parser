@@ -5,7 +5,7 @@
   "homepage": "https://github.com/vxtindia/excel-parser",
   "main": "excelParser.js",
   "scripts": {
-    "test": "grunt nodeunit"
+    "test": "node --test test/run.js"
   },
   "repository": {
     "type": "git",
@@ -34,15 +34,7 @@
     "node": "~17.3.1"
   },
   "dependencies": {
-    "async": "~3.2.3",
-    "temp": "~0.9.4",
-    "underscore": "~1.13.2"
-  },
-  "devDependencies": {
-    "grunt": "~1.4.1",
-    "grunt-contrib-internal": "~7.0.0",
-    "grunt-contrib-jshint": "~3.1.1",
-    "grunt-contrib-nodeunit": "~4.0.0",
-    "grunt-contrib-watch": "~1.1.0"
+    "async": "~3.2.6",
+    "underscore": "~1.13.8"
   }
 }
